@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+mkdir -p "$HOME/.hammerspoon"
+cp -R "$repo_root/hammerspoon/"* "$HOME/.hammerspoon/"
+
+if command -v hs >/dev/null 2>&1; then
+  hs -c 'hs.reload()' || true
+fi
