@@ -2,9 +2,10 @@
 
 This directory is the Hammerspoon config payload for the repo.
 
-The included TIDAL module binds `Cmd+K` only while TIDAL is the frontmost app,
-then focuses TIDAL's visible search field and selects the current query so the
-next typed search replaces it.
+The included TIDAL module registers `Cmd+K` globally, handles it only while
+TIDAL is the frontmost app, passes it through elsewhere, then focuses TIDAL's
+visible search field and selects the current query so the next typed search
+replaces it.
 
 ## Files
 
@@ -29,7 +30,7 @@ augmentations.start()
 Hammerspoon needs:
 
 - Accessibility
-- Input Monitoring, if macOS prompts for it
+- Input Monitoring, if the physical hotkey does not fire or macOS prompts for it
 
 Open:
 
@@ -42,6 +43,7 @@ Then enable Hammerspoon in the relevant sections.
 Open the Hammerspoon console and run:
 
 ```lua
+appAugmentations.apps.tidal.status()
 appAugmentations.apps.tidal.dumpAXTree(6)
 ```
 

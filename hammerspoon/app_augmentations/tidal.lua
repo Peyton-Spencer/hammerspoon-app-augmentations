@@ -11,6 +11,7 @@ M.config = {
   },
   maxDepth = 12,
   debug = false,
+  passThroughWhenInactive = true,
   clearOnFocus = false,
   selectAllOnFocus = true,
   windowSearchClick = {
@@ -26,7 +27,7 @@ M.config = {
   fallbackClick = nil,
 }
 
-local keyTap = nil
+local hotkey = nil
 
 local function log(message)
   if M.config.debug then
@@ -339,47 +340,77 @@ function M.focusSearch()
   end)
 end
 
-local function hotkeyMatches(event)
-  local flags = event:getFlags()
-  local keyCode = event:getKeyCode()
+local function hotkeyModifiers()
+  local modifiers = {}
+  local hotkeyConfig = M.config.hotkey
 
-  return keyCode == hs.keycodes.map[M.config.hotkey.key] and
-    flags.cmd == M.config.hotkey.cmd and
-    flags.alt == M.config.hotkey.alt and
-    flags.ctrl == M.config.hotkey.ctrl and
-    flags.shift == M.config.hotkey.shift
+  if hotkeyConfig.cmd then
+    modifiers[#modifiers + 1] = "cmd"
+  end
+  if hotkeyConfig.alt then
+    modifiers[#modifiers + 1] = "alt"
+  end
+  if hotkeyConfig.ctrl then
+    modifiers[#modifiers + 1] = "ctrl"
+  end
+  if hotkeyConfig.shift then
+    modifiers[#modifiers + 1] = "shift"
+  end
+
+  return modifiers
+end
+
+local function isTidalFrontmost()
+  local front = hs.application.frontmostApplication()
+  return front and front:bundleID() == M.config.bundleID
+end
+
+local function passThroughHotkey()
+  if not hotkey or not M.config.passThroughWhenInactive then
+    return
+  end
+
+  hotkey:disable()
+  hs.eventtap.keyStroke(hotkeyModifiers(), M.config.hotkey.key, 0)
+  hotkey:enable()
 end
 
 function M.start()
-  if keyTap then
-    keyTap:stop()
+  if hotkey then
+    hotkey:disable()
+    hotkey = nil
   end
 
-  keyTap = hs.eventtap.new({ hs.eventtap.event.types.keyDown }, function(event)
-    if not hotkeyMatches(event) then
-      return false
-    end
-
-    local front = hs.application.frontmostApplication()
-    if front and front:bundleID() == M.config.bundleID then
+  hotkey = hs.hotkey.new(hotkeyModifiers(), M.config.hotkey.key, function()
+    if isTidalFrontmost() then
       M.focusSearch()
-      return true
+      return
     end
 
-    return false
+    passThroughHotkey()
   end)
 
-  keyTap:start()
-  log("started")
+  hotkey:enable()
+  log("registered")
   return M
 end
 
 function M.stop()
-  if keyTap then
-    keyTap:stop()
-    keyTap = nil
+  if hotkey then
+    hotkey:disable()
+    hotkey = nil
   end
+
   return M
+end
+
+function M.status()
+  return {
+    bundleID = M.config.bundleID,
+    frontmostIsTidal = isTidalFrontmost(),
+    hotkeyRegistered = hotkey ~= nil,
+    passThroughWhenInactive = M.config.passThroughWhenInactive,
+  }
 end
 
 function M.dumpAXTree(maxDepth)
